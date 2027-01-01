@@ -52,7 +52,7 @@ visibly deviates from a fresh render, make the answer explicit.
 ## Apps and CLIs (vs. Libraries)
 
 - Entry points live in `[project.scripts]`: `mycli = "my_module.cli:main"`; then
-  `UV_CONFIG_FILE=uv.toml uv run mycli` works and installs expose the command.
+  `UV_CONFIG_FILE="$PWD/uv.toml" uv run mycli` works and installs expose the command.
 - An app that’s not a library usually wants `publish_to_pypi=false`; it still gets the
   full dev workflow.
 - For a long-lived service, consider pinning the Python version with a `.python-version`

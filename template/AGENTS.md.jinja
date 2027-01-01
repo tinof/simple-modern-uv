@@ -26,14 +26,14 @@ What each target does:
 ```bash
 make install     # uv sync --all-extras --all-groups
 make fmt         # codespell -w, ruff check --fix, ruff format
-make check       # codespell, ruff check, ruff format --check, basedpyright (same as CI)
+make check       # uv lock --check, codespell, ruff check, ruff format --check, basedpyright
 make test        # uv run pytest
 make build       # locked, non-isolated uv build (wheel and sdist)
 ```
 
 Or call uv directly with the checked-in configuration:
-`UV_CONFIG_FILE=uv.toml uv run pytest tests/test_foo.py` or
-`UV_CONFIG_FILE=uv.toml uv run python -m {{ package_module }}`.
+`UV_CONFIG_FILE="$PWD/uv.toml" uv run pytest tests/test_foo.py` or
+`UV_CONFIG_FILE="$PWD/uv.toml" uv run python -m {{ package_module }}`.
 
 ## Workflow
 
@@ -56,7 +56,8 @@ Run tools through `uv run` (for example `uv run pytest`), not a globally install
 - **Python**: 3.12+ only; use modern typing: full annotations on every function,
   `list[str]` not `List[str]`, `X | None` not `Optional[X]`, no `from __future__`. Avoid
   `Any` and `# type: ignore` unless truly necessary, and give the rule name when you
-  must ignore (`# pyright: ignore[reportFoo]`).
+  must ignore (`# pyright: ignore[reportFoo]`); a bare or obsolete ignore comment fails
+  `make check`.
 
 - **Lint/format**: ruff (line length 100) plus codespell; type checking is
   [basedpyright](https://docs.basedpyright.com/). Tool settings live in
@@ -65,17 +66,18 @@ Run tools through `uv run` (for example `uv run pytest`), not a globally install
 - **Tests**: pytest; `test_*` functions in `tests/test_*.py`. Pytest runs in strict
   mode, so register custom markers in `pyproject.toml`.
 
-- **Dependencies**: add with `UV_CONFIG_FILE=uv.toml uv add --exclude-newer "14 days"`
-  (runtime) or `UV_CONFIG_FILE=uv.toml uv add --dev --exclude-newer "14 days"` (dev).
-  Commit `uv.lock`. Vet new packages first (correct spelling, actually needed); see the
-  Supply Chain Hardening section in `docs/development.md`.
+- **Dependencies**: add with `UV_CONFIG_FILE="$PWD/uv.toml" uv add` (runtime) or
+  `UV_CONFIG_FILE="$PWD/uv.toml" uv add --dev` (dev); `uv.toml` enforces the 14-day
+  cool-off. Keep any approved fresh-release exception package-scoped in `uv.toml` via
+  `exclude-newer-package`. Commit `uv.lock`. Vet new packages first (correct spelling,
+  actually needed); see the Supply Chain Hardening section in `docs/development.md`.
 
 - **Versioning**: the version comes from git tags via dynamic versioning; never edit a
   version number in `pyproject.toml`.
   {%- if publish_to_pypi %}
 
-- **Publishing**: releases are published to PyPI by creating a GitHub release tagged
-  `vX.Y.Z` (see `docs/publishing.md`).
+- **Publishing**: releases are published to PyPI by publishing a GitHub Release tagged
+  `vX.Y.Z`, through the `pypi` environment (see `docs/publishing.md`).
   {%- endif %}
 
 - **CI**: `.github/workflows/ci.yml` runs the `make check` steps and pytest on every

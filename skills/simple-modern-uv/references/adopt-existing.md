@@ -65,8 +65,9 @@ Copy from the render, adapting as you go:
 - **Copy verbatim**: `uv.toml`, `Makefile`, `.editorconfig`, `.gitignore` (merge with
   existing entries), `.claude/` (merge with existing Claude Code settings),
   `.github/workflows/ci.yml` (and `publish.yml` if publishing), `docs/installation.md`,
-  `docs/development.md`. Put project-specific uv indexes and other resolution settings
-  in `uv.toml` so the Makefile and CI use them consistently.
+  `docs/development.md` (and `docs/publishing.md` if publishing).
+  Put project-specific uv indexes and other resolution settings in `uv.toml` so the
+  Makefile and CI use them consistently.
 - **Agent instruction files**: copy `AGENTS.md` and `CLAUDE.md` from the render if the
   project has neither.
   If the project already has an `AGENTS.md`, keep its content and fold in the template’s
@@ -132,7 +133,12 @@ Copy from the render, adapting as you go:
 
 **mypy → BasedPyright**: drop `mypy.ini`/`[tool.mypy]`; the rendered
 `[tool.basedpyright]` block is the starting point.
-Existing `# type: ignore` comments still work.
+BasedPyright defaults `enableTypeIgnoreComments` to `false`, so existing
+`# type: ignore` comments are ignored by default: convert needed suppressions to
+rule-qualified `# pyright: ignore[ruleName]` comments (preferred; the template sets
+`reportIgnoreCommentWithoutRule = "error"` and
+`reportUnnecessaryTypeIgnoreComment = "error"`), or temporarily set
+`enableTypeIgnoreComments = true` during migration and ratchet it off later.
 If legacy code produces a wall of errors, see the FAQ: relax first, ratchet later.
 
 **Other linters (flake8, isort, black, pylint)**: delete their configs; ruff covers them
@@ -143,7 +149,7 @@ If legacy code produces a wall of errors, see the FAQ: relax first, ratchet late
 ```bash
 make install               # creates uv.lock; commit it
 make fmt                   # auto-fix: codespell, ruff check --fix, ruff format
-make check                 # verify like CI: codespell, ruff, basedpyright
+make check                 # verify like CI: lockfile, codespell, ruff, basedpyright
 make test
 make build                 # only if publishing
 ```

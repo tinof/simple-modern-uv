@@ -4,14 +4,13 @@
 
 .DEFAULT_GOAL := default
 
-# Use only the checked-in project configuration. Otherwise uv merges user- and
-# system-level settings into uv.lock, which can make it fail on another machine.
+# Use only the checked-in uv.toml (which sets required-version and exclude-newer).
+# Otherwise uv merges user- and system-level settings into uv.lock, and hardcoding
+# UV_EXCLUDE_NEWER here would silently override stricter exclude-newer settings in
+# uv.toml. Per-invocation overrides like `UV_EXCLUDE_NEWER="30 days" make upgrade`
+# still take precedence over uv.toml.
 UV_CONFIG_FILE := $(CURDIR)/uv.toml
 export UV_CONFIG_FILE
-
-# Safe default for every dependency resolution invoked through this Makefile.
-UV_EXCLUDE_NEWER ?= 14 days
-export UV_EXCLUDE_NEWER
 
 # Paths for spell checking. Keep in sync with .github/workflows/ci.yml.
 CODESPELL_PATHS := src tests docs README.md AGENTS.md
@@ -29,12 +28,13 @@ fmt:
 	uv run ruff check --fix
 	uv run ruff format
 
-# Check only, matching CI (never mutates files).
+# Check only, matching CI (never mutates files, including uv.lock).
 check:
-	uv run codespell $(CODESPELL_PATHS)
-	uv run ruff check
-	uv run ruff format --check
-	uv run basedpyright
+	uv lock --check
+	uv run --locked codespell $(CODESPELL_PATHS)
+	uv run --locked ruff check
+	uv run --locked ruff format --check
+	uv run --locked basedpyright
 
 typecheck:
 	uv run basedpyright

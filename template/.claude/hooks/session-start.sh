@@ -9,7 +9,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
 fi
 
 # Keep in sync with the uv version in .github/workflows/ci.yml and uv.toml.
-UV_VERSION="0.13.1"
+UV_VERSION="0.13.10"
 
 cd "${CLAUDE_PROJECT_DIR:-.}"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"

@@ -48,8 +48,8 @@ Run `make fmt`, `make check`, and `make test`. For a publishable package, also r
 `make build` and confirm the wheel has a sensible development version.
 
 Offer the next useful steps: fill in `README.md`, create and push to an empty GitHub
-repository, configure the PyPI Trusted Publisher if applicable, and tag `v0.1.0` when
-the first release is ready.
+repository, create the `pypi` GitHub environment and configure the PyPI Trusted
+Publisher if applicable, and tag `v0.1.0` when the first release is ready.
 Report the result as full template-managed adoption.
 
 <!-- This document follows common-doc-guidelines.md.

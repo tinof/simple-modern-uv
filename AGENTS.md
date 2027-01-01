@@ -11,9 +11,10 @@ itself; there is no package to sync at the root.
 Validation means rendering the template and exercising the render:
 
 ```bash
-# Auto-format all Markdown docs (including *.md.jinja); check-only variant for CI:
+# Auto-format all Markdown docs (including *.md*.jinja):
 make format
-make format-check
+# Verify-only gate, same as CI: format-check, then the .github/scripts tests and checks:
+make check
 
 # Render the template non-interactively (smoke test). Always pass --vcs-ref=HEAD:
 # without it Copier renders the latest release tag, not your changes.
@@ -50,6 +51,8 @@ The generated project requires the uv line pinned in `template/uv.toml`
   one-level `references/` files own the new, selective, migration, and update
   procedures. Keep README discovery and generated agent guidance aligned with these
   routes.
+- `.github/scripts/`: the Python checks that CI and `make check` run on this repo’s
+  workflows, the rendered workflows, the built sdist, and the skill’s links.
 - [`updating.md`](updating.md): version refreshes, merging upstream
   (jlevy/simple-modern-uv), and the release flow.
 - [`docs/project/`](docs/project/README.md): maintainer research and upstream release
@@ -60,8 +63,9 @@ The generated project requires the uv line pinned in `template/uv.toml`
 - This fork deliberately differs from upstream in a few places (README, “Differences
   from Upstream”). Preserve those differences when merging upstream changes.
 - Follow the [supply-chain rules](updating.md#supply-chain-hygiene): 14-day cooling-off
-  before adopting new releases, pinned tool versions, full action SHAs, and
-  `UV_EXCLUDE_NEWER` in workflows.
+  before adopting new releases, pinned tool versions, and full action SHAs.
+  Generated projects take the cool-off from `uv.toml` only; `UV_EXCLUDE_NEWER` belongs
+  in this repo’s own Makefile and CI.
 - When a pinned version changes, update every copy (see the `grep` in updating.md Step
   2); CI checks several of them against each other.
 - Markdown is formatted with flowmark via `make format`; run it before committing doc
