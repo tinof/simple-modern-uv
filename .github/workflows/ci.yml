@@ -235,11 +235,13 @@ jobs:
           uv run --locked python -m smoke_test
 
           # The gate must fail on a failing test, not only on lint and types.
-          printf 'def test_fails() -> None:\n    assert not "reached"\n' > tests/test_fails.py
+          # Lint and types must pass on it, so that only pytest can catch it.
+          printf 'def test_fails() -> None:\n    raise AssertionError("reached")\n' > tests/test_fails.py
+          make lint-check
           if OUT=$(make check 2>&1); then
             echo "expected a failing test to fail make check" >&2; exit 1
           fi
-          grep -q 'test_fails' <<< "$OUT"
+          grep -q 'FAILED tests/test_fails.py' <<< "$OUT"
           rm tests/test_fails.py
 
           git tag v0.1.0
