@@ -50,9 +50,12 @@ test:
 	uv run pytest
 
 # Run the tests matching a name, for example: make test-one PATTERN=main
+# The pattern goes through the environment, so make and the shell never run it as code.
+unexport PATTERN
+test-one: export TEST_PATTERN := $(value PATTERN)
 test-one:
-	@test -n "$(PATTERN)" || { echo "usage: make test-one PATTERN=<name>" >&2; exit 2; }
-	uv run pytest -k "$(PATTERN)"
+	@test -n "$$TEST_PATTERN" || { echo "usage: make test-one PATTERN=<name>" >&2; exit 2; }
+	uv run pytest -k "$$TEST_PATTERN"
 
 upgrade:
 	uv sync --upgrade --all-extras --all-groups

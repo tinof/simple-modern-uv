@@ -228,6 +228,10 @@ jobs:
             tests/review-fixtures/ruff-markdown.md
           make check
           make test-one PATTERN=main_runs
+          # The pattern is data: neither make nor the shell may run it.
+          make test-one PATTERN='$(shell touch injected)' || true
+          make test-one PATTERN='"; touch injected; "' || true
+          test ! -e injected
           uv run --locked python -m smoke_test
 
           # The gate must fail on a failing test, not only on lint and types.
