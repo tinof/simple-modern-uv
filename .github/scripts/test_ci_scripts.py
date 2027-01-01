@@ -84,6 +84,20 @@ class WorkflowChecksTests(unittest.TestCase):
         self.assertTrue(any("--trusted-publishing" in e for e in errs))
         self.assertTrue(any("--token" in e for e in errs))
 
+    def test_publish_command_handles_comments_and_continuations(self) -> None:
+        def errors_for(run: str) -> list[str]:
+            pub = copy.deepcopy(_load(TEMPLATE_PUBLISH))
+            pub["jobs"]["publish"]["steps"][-1]["run"] = run
+            return check_workflows.validate_generated_publish(pub, "publish")
+
+        ok = "uv publish --trusted-publishing always"
+        self.assertEqual(errors_for(f"{ok} # do not use --token"), [])
+        self.assertEqual(errors_for("uv publish \\\n  --trusted-publishing always"), [])
+        hidden = errors_for("uv publish # --trusted-publishing always")
+        self.assertTrue(any("--trusted-publishing" in e for e in hidden))
+        continued = errors_for(f'{ok} \\\n  --publish-url "$OTHER_URL"')
+        self.assertTrue(any("--publish-url" in e for e in continued))
+
     def test_rejects_malformed_yaml_and_cli_exit_code(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             bad = pathlib.Path(td) / "bad.yml"

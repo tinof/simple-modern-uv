@@ -81,10 +81,20 @@ def _active_run_lines(job: dict[str, Any]) -> list[str]:
     for step in _job_steps(job):
         run = step.get("run")
         if isinstance(run, str):
+            pending = ""
             for raw in run.splitlines():
                 stripped = raw.strip()
-                if stripped and not stripped.startswith("#"):
-                    lines.append(stripped)
+                if not pending and stripped.startswith("#"):
+                    continue
+                # Join backslash continuations so flags on later lines are checked too.
+                if stripped.endswith("\\"):
+                    pending += stripped[:-1].rstrip() + " "
+                    continue
+                if pending + stripped:
+                    lines.append((pending + stripped).strip())
+                pending = ""
+            if pending.strip():
+                lines.append(pending.strip())
     return lines
 
 
@@ -275,7 +285,7 @@ def _validate_publish_command(lines: list[str], label: str) -> list[str]:
     found_publish = False
     for line in lines:
         try:
-            tokens = shlex.split(line)
+            tokens = shlex.split(line, comments=True)
         except ValueError:
             tokens = line.split()
         if not tokens or tokens[0] != "uv" or "publish" not in tokens:

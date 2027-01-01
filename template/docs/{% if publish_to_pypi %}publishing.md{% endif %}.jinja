@@ -152,7 +152,9 @@ Follow this checklist for each new release.
    ```shell
    NEW_TAG="vX.Y.Z"  # Replace with the actual version
 
-   gh release create "${NEW_TAG}" --title "${NEW_TAG}" --notes-file release-notes.md
+   # --target tags the commit you checked, even if main has moved on since.
+   gh release create "${NEW_TAG}" --target "$(git rev-parse HEAD)" \
+     --title "${NEW_TAG}" --notes-file release-notes.md
    ```
 
    Alternatively, pass `--generate-notes` for GitHub’s auto-generated notes.
@@ -170,7 +172,7 @@ Follow this checklist for each new release.
    If this project exposes a CLI:
 
    ```shell
-   uvx --isolated --exclude-newer-package {{ package_name }}=false {{ package_name }}==X.Y.Z --version
+   uvx --isolated --config-file uv.toml --exclude-newer-package {{ package_name }}=false {{ package_name }}==X.Y.Z --version
    ```
 
 ## Recovery
