@@ -4,11 +4,13 @@ How to keep this template current: refresh tool versions, merge improvements fro
 upstream [jlevy/simple-modern-uv](https://github.com/jlevy/simple-modern-uv), and cut a
 release so new and existing projects pick the changes up.
 
-This repo’s own CI (`.github/workflows/ci.yml`) makes every PR self-validating: it
-renders the template with default and non-default options, runs the full
-install/check/test/build cycle on each render, tests the update path from the previous
-release tag, and validates the agent skill (`skills/simple-modern-uv/`). There is no
-separate downstream gate repo; a green CI run on the merge commit is the release gate.
+This repo’s own CI (`.github/workflows/ci.yml`) makes every PR self-validating: it tests
+its own gate scripts (`.github/scripts/`), renders the template with default and
+non-default options on the oldest and newest supported Python, runs the full
+install/check/test/build cycle on each render (including the sdist contents and a wheel
+smoke test), tests the update path from earlier release tags, and validates the agent
+skill (`skills/simple-modern-uv/`). There is no separate downstream gate repo; a green
+CI run on the merge commit is the release gate.
 
 ## How Releases Reach Projects
 
@@ -47,6 +49,7 @@ import urllib.request
 packages = [
     "uv", "copier", "flowmark-rs", "pytest", "pytest-sugar", "ruff",
     "codespell", "basedpyright", "hatchling", "uv-dynamic-versioning",
+    "PyYAML",  # repo CI gate scripts only
 ]
 now = dt.datetime.now(dt.timezone.utc)
 cutoff = now - dt.timedelta(days=14)
@@ -76,10 +79,12 @@ PY
 
 Also check:
 
-- **GitHub Actions** (`actions/checkout`, `astral-sh/setup-uv`, `oven-sh/setup-bun`):
-  review releases, then resolve the commit SHA of the chosen tag, e.g.
-  `git ls-remote --tags https://github.com/astral-sh/setup-uv | grep v9.0.0`. Dependabot
-  in generated projects proposes these bumps too.
+- **GitHub Actions** (`actions/checkout`, `actions/upload-artifact`,
+  `actions/download-artifact`, `astral-sh/setup-uv`, `oven-sh/setup-bun`, and the
+  commented `pypa/gh-action-pypi-publish` alternative): review releases, then resolve
+  the commit SHA of the chosen tag, e.g.
+  `git ls-remote --tags https://github.com/astral-sh/setup-uv | grep v10.4.0`.
+  Dependabot in generated projects proposes these bumps too.
 - **The uv checksum** for the pinned version:
   `curl -sL https://github.com/astral-sh/uv/releases/download/X.Y.Z/uv-x86_64-unknown-linux-gnu.tar.gz.sha256`.
 - **The uv changelog** for breaking changes when moving to a new minor line
@@ -97,8 +102,13 @@ These practices follow
 
 - **Cooling-off period:** do not adopt any release published within the last 14 days.
   Prefer the newest release that is at least 14 days old and not yanked.
-  Generated `uv.toml`, CI, the generated Makefile, and this repo’s Makefile all enforce
-  a 14-day window.
+  In generated projects `uv.toml` alone sets the 14-day window, and the Makefile and CI
+  select it with `UV_CONFIG_FILE`. Do not set `UV_EXCLUDE_NEWER` there: it would
+  silently override a stricter `uv.toml`. This repo has no root `uv.toml`, so its own
+  Makefile and CI do set `UV_EXCLUDE_NEWER`.
+- **Exceptions are per package:** for an approved fresh release, add a timestamped
+  `exclude-newer-package` entry to `uv.toml`, resolve only that package with
+  `uv lock --upgrade-package`, and remove the entry once the release is 14 days old.
 - **Vet changes:** for each bumped item, skim the release notes between the old and new
   versions and check for advisories (for example on [osv.dev](https://osv.dev)). Review
   the full rendered `uv.lock` diff, not just direct packages.
@@ -121,8 +131,18 @@ These practices follow
   `UV_VERSION` in `template/.claude/hooks/session-start.sh`, and `required-version` in
   `template/uv.toml`.
 - **Action SHAs** and version comments in all workflow files (template and this repo).
+  Keep `require-checksums: true` on every `setup-uv`, `persist-credentials: false` on
+  every checkout, and `cache-mode: none` in the publish workflow.
+- **Tool pins in this repo’s Makefile** (`flowmark-rs`, `ruff`, `basedpyright`,
+  `pyyaml`), and the `flowmark-rs` pin and `PYYAML_SPEC` in this repo’s CI.
 - **Python matrix** in `template/.github/workflows/ci.yml`, the classifiers in
-  `template/pyproject.toml.jinja`, and the README badge.
+  `template/pyproject.toml.jinja`, the README badge, the lowest and highest version in
+  this repo’s `render-test` matrix, and `EXPECTED_PYTHON_MATRIX` in
+  `.github/scripts/check_workflows.py`.
+- **Tightened lint or type rules** (for example dropping a Ruff `ignore` entry) break
+  `make check` in projects that update.
+  Cover the rule in the customized-project step of `update-path` and name it in the
+  release notes.
 - **Bun version** (`BUN_VERSION` in this repo’s `.github/workflows/ci.yml`) and the
   `skills@X.Y.Z` / `skills-ref@X.Y.Z` pins in the README and CI.
 - **Pinned Copier version** (`copier@X.Y.Z`) everywhere it appears: `copier.yml`,
@@ -137,11 +157,12 @@ grep -rnE 'copier@|flowmark-rs@|skills(-ref)?@|version: "|checksum|required-vers
   --exclude-dir=.git .
 ```
 
-Then format the docs (CI’s `format-check` job enforces this):
+Then format the docs and run the same gate as CI’s `format-check` and `ci-scripts-test`
+jobs:
 
 ```shell
 make format
-make format-check
+make check
 ```
 
 ### Changing Template Questions (Answer-Schema Evolution)
@@ -155,8 +176,9 @@ Whenever a question is added to or changed in `copier.yml`:
    `--defaults --skip-answered` fills new keys.
 3. **Hand customizations are reconciled by the skill** with explicit `--data` (see
    [customize.md](skills/simple-modern-uv/references/customize.md)).
-4. **CI guards the update path:** the `update-path` job renders the previous release,
-   updates it to the candidate, and checks it converges with a fresh render.
+4. **CI guards the update path:** the `update-path` job renders the previous release and
+   an older milestone, updates each directly to the candidate, checks it converges with
+   a fresh render, and checks that a customized project keeps its edits.
 5. **Call it out in release notes**, naming new keys and their defaults.
 
 ## Step 3: Merging Upstream Changes
@@ -176,13 +198,18 @@ When resolving conflicts, keep this fork’s deliberate differences (listed in t
 under “Differences from Upstream”):
 
 - `make fmt`/`make check` in the Makefile, CI, and docs instead of `devtools/lint.py`
-  (map upstream `make lint` to `make fmt` and `make lint-check` to `make check`).
+  (map upstream `make lint` to `make fmt`, `make lint-check` to `make check`, and
+  upstream’s `make check`, which also runs the tests, to `make check` plus `make test`).
+- The fork’s expectations in `.github/scripts/` (Python matrix, lint commands, `bunx`
+  install line) and the `pin-consistency` CI job.
 - Python 3.12+ and the fork’s ruff, pytest, and package-skeleton choices.
 - Links and `gh:` sources pointing at `tinof/simple-modern-uv`.
 - The `.claude/` settings and SessionStart hook in `template/`.
 
 Drop upstream’s maintainer-only tooling that this fork doesn’t use (currently the `tbd`
-issue tracker in `.tbd/`, `.claude/`, `.codex/`, and `.agents/` at the repo root).
+issue tracker in `.tbd/`, `.claude/`, `.codex/`, and `.agents/` at the repo root) and
+its plans in `docs/project/specs/`. Merge the sync PR with a merge commit, not a squash:
+a squash drops upstream’s history and the next sync would conflict on everything again.
 Then run Steps 1 and 2 for any versions upstream changed, and the smoke test in
 [AGENTS.md](AGENTS.md).
 

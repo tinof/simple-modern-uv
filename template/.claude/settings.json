@@ -21,7 +21,7 @@
       "Bash(uv run codespell *)",
       "Bash(uv tree)",
       "Bash(uv tree *)",
-      "Bash(UV_CONFIG_FILE=uv.toml uv run pytest *)"
+      "Bash(UV_CONFIG_FILE=\"$PWD/uv.toml\" uv run pytest *)"
     ]
   },
   "hooks": {

@@ -29,6 +29,8 @@ A generated project includes:
 - **Tag-driven releases** via
   [uv-dynamic-versioning](https://github.com/ninoseki/uv-dynamic-versioning/) and PyPI
   trusted publishing (optional; private projects skip it).
+  One job checks and builds the package; a separate job with no source checkout holds
+  the PyPI credential and uploads exactly those files.
 - **Agent guidance**: `AGENTS.md` (the [AGENTS.md](https://agents.md) standard),
   `CLAUDE.md` that imports it, and `.claude/settings.json` with safe command
   pre-approvals and a SessionStart hook that sets up cloud sessions automatically.
@@ -110,13 +112,13 @@ Change them later by re-answering rather than deleting files, e.g.
 make            # install, fmt, check, test
 make install    # uv sync --all-extras --all-groups
 make fmt        # auto-fix: codespell -w, ruff check --fix, ruff format
-make check      # verify like CI: codespell, ruff, ruff format --check, basedpyright
+make check      # verify like CI: lockfile, codespell, ruff, basedpyright
 make test       # uv run pytest
 make build      # wheel and sdist from the locked build backend
 make upgrade    # upgrade deps within the 14-day cool-off
 
 uv run pytest -k "test_name"                             # one test
-UV_CONFIG_FILE=uv.toml uv add --exclude-newer "14 days" requests  # add a dependency
+UV_CONFIG_FILE="$PWD/uv.toml" uv add requests            # add a dependency
 ```
 
 Global Python CLI tools don’t need pipx or brew: `uv tool install ruff`,
@@ -126,14 +128,15 @@ Global Python CLI tools don’t need pipx or brew: `uv tool install ruff`,
 
 | Area | jlevy/simple-modern-uv | This fork |
 | --- | --- | --- |
-| Python | 3.11+ | 3.12+ (CI also tests 3.15) |
+| Python | 3.11+ | 3.12+ |
 | Lint commands | `make lint` / `make lint-check` via `devtools/lint.py` (adds rich and funlog dev deps) | `make fmt` / `make check` calling the tools directly; `lint`/`lint-check` kept as aliases |
+| `make check` | Lint, types, and tests | Lint and types only; run `make test` as well |
 | Ruff rules | E, F, UP, B, I | Adds SIM, C4, PT, and RUF |
 | pytest | `[tool.pytest.ini_options]` | Native `[tool.pytest]` with `strict = true` |
-| uv | 0.12 line | 0.13 line |
 | Claude Code | `CLAUDE.md` imports `AGENTS.md` | Also `.claude/settings.json` (command pre-approvals) and a SessionStart hook that installs the pinned uv and deps in cloud sessions |
 | Package skeleton | `from .module import *` | Explicit `__all__`, `__main__.py` for `python -m`, a smoke test that imports the package |
-| Repo hygiene |  | `.editorconfig`, Dependabot for SHA-pinned actions (14-day cooldown), CI concurrency and timeouts |
+| Repo hygiene |  | `.editorconfig`, Dependabot for SHA-pinned actions (14-day cooldown), manual CI trigger |
+| npm-registry tools | `npx` | Bun’s `bunx` with lifecycle scripts off and a 14-day cool-off |
 
 ## Updating Your Project
 
@@ -146,6 +149,15 @@ uvx --exclude-newer "14 days" copier@9.19.1 update --defaults --skip-answered
 
 Or ask your agent: “Update this project to the latest simple-modern-uv template.”
 
+Two things to expect when updating a project made from an older template:
+
+- **PyPI publishing** now runs through a GitHub environment named `pypi`. Create it in
+  the repository settings, and set the environment name to `pypi` in the project’s PyPI
+  Trusted Publisher (a blank environment name still works).
+- **`make check` is stricter**: imports below other code (Ruff `E402`) and bare or
+  obsolete `# pyright: ignore` comments now fail.
+  See the [FAQ](skills/simple-modern-uv/references/faq.md).
+
 ## Supply Chain Hardening
 
 Dependencies are an attack surface.
@@ -154,13 +166,15 @@ This template follows Joshua Levy’s
 
 - **Cool-off period:** no release younger than 14 days, via uv’s relative
   [dependency cooldown](https://docs.astral.sh/uv/concepts/resolution/#dependency-cooldowns)
-  in generated `uv.toml`, CI, and the Makefile.
-  Standard workflows select the checked-in `uv.toml` explicitly so ambient user settings
-  cannot make `uv.lock` nonportable.
+  in the generated `uv.toml`. The Makefile and CI select that file explicitly, so
+  ambient user settings cannot make `uv.lock` nonportable or loosen a stricter project
+  setting.
 - **Vet what you add:** only add dependencies you can verify upstream; prefer a little
   first-party code over a new dependency.
 - **Pin and lock:** commit `uv.lock`, pin GitHub Actions to full commit SHAs, and verify
   the uv binary by checksum in CI.
+- **Isolate publishing:** build offline from the locked build backend, and keep the PyPI
+  credential in a job that never checks out the repository.
 
 See [updating.md](updating.md#supply-chain-hygiene) for how the template applies these.
 
@@ -169,9 +183,9 @@ See [updating.md](updating.md#supply-chain-hygiene) for how the template applies
 BasedPyright is fast, well maintained, stricter than Pyright, and has a
 [VSCode extension](https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright)
 that works in Cursor and other forks.
-Astral’s [**ty**](https://github.com/astral-sh/ty) is very fast and promising but still
-pre-1.0 and behind on typing-spec coverage, so the template stays on BasedPyright for
-now. See the
+Astral’s [**ty**](https://github.com/astral-sh/ty) is much faster and reached 1.0 in
+December 2026, but the template stays on BasedPyright until ty has been tried on real
+projects. See the
 [type-checker research doc](docs/project/research/research-python-type-checkers.md) for
 the comparison.
 

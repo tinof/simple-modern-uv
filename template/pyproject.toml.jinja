@@ -61,13 +61,13 @@ dependencies = [
 # `uv build --no-build-isolation` with locked, reviewed versions. Keep these in
 # sync with [build-system].requires below.
 build = [
-    "hatchling==1.32.4",
+    "hatchling==1.33.0",
     "uv-dynamic-versioning==0.14.1",
 ]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-sugar>=1.1.1",
-    "ruff>=0.17.1",
+    "ruff>=0.17.6",
     "codespell>=2.4.3",
     "basedpyright>=1.40.2",
 ]
@@ -83,7 +83,7 @@ dev = [
 # https://github.com/ninoseki/uv-dynamic-versioning/
 
 [build-system]
-requires = ["hatchling==1.32.4", "uv-dynamic-versioning==0.14.1"]
+requires = ["hatchling==1.33.0", "uv-dynamic-versioning==0.14.1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
@@ -100,6 +100,19 @@ bump = true
 [tool.hatch.build.targets.wheel]
 # The source location for the package.
 packages = ["src/{{ package_module }}"]
+
+[tool.hatch.build.targets.sdist]
+# Publish source, tests, and user-facing documentation without repository-management
+# files such as workflows, agent integrations, or local tooling state.
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/README.md",
+{%- if package_license != 'None' %}
+    "/LICENSE",
+{%- endif %}
+]
 
 
 # ---- Tool Settings ----
@@ -134,7 +147,6 @@ select = [
 ignore = [
     # Disable some rules that are overly pedantic. Add/remove as desired:
     "E501", # https://docs.astral.sh/ruff/rules/line-too-long/
-    "E402", # https://docs.astral.sh/ruff/rules/module-import-not-at-top-of-file/
     "E731", # https://docs.astral.sh/ruff/rules/lambda-assignment/
     # Curly quotes and other typographic Unicode are fine in strings and comments:
     "RUF001", # https://docs.astral.sh/ruff/rules/ambiguous-unicode-character-string/
@@ -163,12 +175,12 @@ ignore = [
 # https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright
 # https://docs.basedpyright.com/latest/configuration/config-files/#sample-pyprojecttoml-file
 include = ["src", "tests"]
+# Fail CI on bare `# pyright: ignore` comments (missing rule name) or obsolete ones:
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
 # By default BasedPyright is very strict, so you almost certainly want to disable
 # some of the rules.
-# First, these turn off warnings about (yes) how you ignore warnings:
-reportIgnoreCommentWithoutRule = false
-reportUnnecessaryTypeIgnoreComment = false
-# A few typically noisy warnings are next.
+# A few typically noisy warnings are disabled below.
 # How many you enable is up to you. The first few are off by default, but you can
 # comment/uncomment these as desired:
 reportMissingTypeStubs = false
@@ -195,6 +207,8 @@ reportUnreachable = false
 # in markers or settings fail loudly instead of silently doing nothing.
 strict = true
 addopts = ["-ra"]
+# Delete a passing run's temp files when it ends; keep only failing tests'.
+tmp_path_retention_policy = "failed"
 python_files = ["*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
