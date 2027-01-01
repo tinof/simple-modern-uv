@@ -30,13 +30,12 @@ git add .
 git -c user.name=Smoke -c user.email=smoke@example.com \
   commit -m "Initial commit"
 make install
-make check
-make test
+make check  # includes the tests
 git tag v0.1.0 && make build
 ```
 
 The generated project requires the uv line pinned in `template/uv.toml`
-(`required-version`); install it first if `uv --version` is older.
+(`required-version`); install it first if `uv --version` is outside that range.
 
 ## Architecture Overview
 

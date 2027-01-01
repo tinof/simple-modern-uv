@@ -29,7 +29,7 @@ TEMPLATE_PUBLISH = (
 
 def _load(path: pathlib.Path) -> dict[Any, Any]:
     data: object = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert check_workflows._is_dict(data)  # pyright: ignore[reportPrivateUsage]
+    assert check_workflows._is_dict(data)
     return data
 
 

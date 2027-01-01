@@ -2,7 +2,7 @@
 name: simple-modern-uv
 description: >-
   Start, selectively modernize, fully migrate, or update Python projects using
-  simple-modern-uv practices: uv, ruff, BasedPyright, pytest, GitHub Actions CI, and
+  simple-modern-uv practices: uv, ruff, ty, pytest, GitHub Actions CI, and
   tag-driven PyPI publishing. Use when creating a Python project; adding selected
   tooling or repository practices to an existing project; migrating from Poetry,
   setuptools, pip, requirements.txt, PDM, or hatch; or updating a project already
@@ -18,9 +18,9 @@ metadata:
 [simple-modern-uv](https://github.com/tinof/simple-modern-uv) (a fork of
 [jlevy/simple-modern-uv](https://github.com/jlevy/simple-modern-uv)) is a minimal,
 modern Python project template: **uv** for package management, **ruff** for linting and
-formatting, **BasedPyright** for type checking, **pytest**, GitHub Actions CI, and
-tag-driven publishing to PyPI. It is a [Copier](https://copier.readthedocs.io) template,
-so fully managed projects can pull future template improvements with `copier update`.
+formatting, **ty** for type checking, **pytest**, GitHub Actions CI, and tag-driven
+publishing to PyPI. It is a [Copier](https://copier.readthedocs.io) template, so fully
+managed projects can pull future template improvements with `copier update`.
 
 ## Route the Request
 
@@ -117,10 +117,10 @@ These are project decisions, not incidental implementation details.
 ## Verification and Handoff
 
 Verify every touched path.
-Full and core adoption normally require `make install`, `make fmt`, `make check`, and
-`make test`; publishable projects also require `make build`. Selective adoption runs the
-smallest commands that prove the selected features and their failure paths.
-Validate workflow syntax and preserve existing tests whenever CI changes.
+Full and core adoption normally require `make install`, `make fmt`, and `make check`
+(which runs the tests); publishable projects also require `make build`. Selective
+adoption runs the smallest commands that prove the selected features and their failure
+paths. Validate workflow syntax and preserve existing tests whenever CI changes.
 
 Before reporting success, summarize five categories:
 

@@ -27,20 +27,24 @@ export UV_CONFIG_FILE="$PWD/uv.toml"
 # optional, and locked build dependencies.
 make install
 
-# Install, auto-format, check, and test (the default target):
+# Install, auto-format, and check, including tests (the default target):
 make
 
 # Format and auto-fix (codespell, ruff check --fix, ruff format; mutates files):
 make fmt
 
-# Check-only, matching CI (lock, codespell, ruff, basedpyright; never modifies files):
+# Check-only, matching CI (lock, codespell, ruff, ty, pytest; never modifies files):
 make check
+
+# The same without the tests:
+make lint-check
 
 # Type check only:
 make typecheck
 
-# Run tests:
+# Run tests, or only those matching a name:
 make test
+make test-one PATTERN=main
 
 # Build the wheel and source distribution:
 make build
@@ -86,9 +90,8 @@ extensions:
 - [Ruff](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff) for
   formatting and linting on save.
 
-- [Based Pyright](https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright)
-  for type checking. Note that this extension works with non-Microsoft VSCode forks like
-  Cursor.
+- [ty](https://marketplace.visualstudio.com/items?itemName=astral-sh.ty) for type
+  checking and code navigation.
 
 ## Supply Chain Hardening
 
@@ -141,7 +144,7 @@ See [publishing.md](publishing.md) for instructions on publishing to PyPI.
 
 - [uv docs](https://docs.astral.sh/uv/)
 
-- [basedpyright docs](https://docs.basedpyright.com/latest/)
+- [ty docs](https://docs.astral.sh/ty/)
 
 * * *
 

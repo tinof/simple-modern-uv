@@ -17,7 +17,7 @@ UV_TOOL_FLAGS := --isolated --no-build --no-config
 UV_RUN_FLAGS := --isolated --no-project --no-build --no-config
 FLOWMARK := uvx $(UV_TOOL_FLAGS) flowmark-rs@0.4.0
 RUFF := uvx $(UV_TOOL_FLAGS) ruff@0.17.6
-BASEDPYRIGHT_SPEC := basedpyright==1.40.2
+TY_SPEC := ty==1.5.0
 PYYAML_SPEC := pyyaml==6.0.4
 
 # Format all Markdown docs, including *.md.jinja and conditional *.md{% endif %}.jinja
@@ -34,12 +34,12 @@ format:
 format-check:
 	$(FLOWMARK) $(FLOWMARK_ARGS) --check .
 
-# Run unit tests (including negative probes), Ruff, and BasedPyright on CI gate scripts.
+# Run unit tests (including negative probes), Ruff, and ty on CI gate scripts.
 test-scripts:
 	$(RUFF) check --select E,F,W,I,B,UP .github/scripts
 	$(RUFF) format --check .github/scripts
-	uv run $(UV_RUN_FLAGS) --with $(BASEDPYRIGHT_SPEC) --with $(PYYAML_SPEC) \
-		basedpyright --stats -p .github/scripts/pyrightconfig.json
+	uv run $(UV_RUN_FLAGS) --with $(TY_SPEC) --with $(PYYAML_SPEC) \
+		ty check --config-file .github/scripts/ty.toml .github/scripts
 	uv run $(UV_RUN_FLAGS) --with $(PYYAML_SPEC) \
 		python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 	uv run $(UV_RUN_FLAGS) --with $(PYYAML_SPEC) \

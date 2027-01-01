@@ -21,7 +21,7 @@ A generated project includes:
   committed `uv.lock` and a project-owned `uv.toml`.
 - [**ruff**](https://github.com/astral-sh/ruff) for linting and formatting,
   [**codespell**](https://github.com/codespell-project/codespell) for spelling, and
-  [**BasedPyright**](https://github.com/detachhead/basedpyright) for type checking.
+  [**ty**](https://github.com/astral-sh/ty) for type checking.
 - [**pytest**](https://github.com/pytest-dev/pytest) (strict mode) with
   [pytest-sugar](https://github.com/Teemu/pytest-sugar).
 - **GitHub Actions** CI across Python 3.12–3.15 with SHA-pinned actions, a checksummed
@@ -34,6 +34,9 @@ A generated project includes:
 - **Agent guidance**: `AGENTS.md` (the [AGENTS.md](https://agents.md) standard),
   `CLAUDE.md` that imports it, and `.claude/settings.json` with safe command
   pre-approvals and a SessionStart hook that sets up cloud sessions automatically.
+  Claude Code’s ty language server and `make check` read the same type-checking rules.
+  An `orca.yaml` installs dependencies in new [Orca](https://github.com/stablyai/orca)
+  worktrees.
 - **Supply-chain defaults**: a 14-day cool-off on new releases everywhere uv resolves
   dependencies.
 
@@ -109,15 +112,15 @@ Change them later by re-answering rather than deleting files, e.g.
 ## Daily Workflow in a Generated Project
 
 ```shell
-make            # install, fmt, check, test
+make            # install, fmt, check
 make install    # uv sync --all-extras --all-groups
 make fmt        # auto-fix: codespell -w, ruff check --fix, ruff format
-make check      # verify like CI: lockfile, codespell, ruff, basedpyright
+make check      # verify like CI: lockfile, codespell, ruff, ty, pytest
 make test       # uv run pytest
+make test-one PATTERN=test_name   # only the tests matching a name
 make build      # wheel and sdist from the locked build backend
 make upgrade    # upgrade deps within the 14-day cool-off
 
-uv run pytest -k "test_name"                             # one test
 UV_CONFIG_FILE="$PWD/uv.toml" uv add requests            # add a dependency
 ```
 
@@ -129,11 +132,11 @@ Global Python CLI tools don’t need pipx or brew: `uv tool install ruff`,
 | Area | jlevy/simple-modern-uv | This fork |
 | --- | --- | --- |
 | Python | 3.11+ | 3.12+ |
-| Lint commands | `make lint` / `make lint-check` via `devtools/lint.py` (adds rich and funlog dev deps) | `make fmt` / `make check` calling the tools directly; `lint`/`lint-check` kept as aliases |
-| `make check` | Lint, types, and tests | Lint and types only; run `make test` as well |
-| Ruff rules | E, F, UP, B, I | Adds SIM, C4, PT, and RUF |
-| pytest | `[tool.pytest.ini_options]` | Native `[tool.pytest]` with `strict = true` |
-| Claude Code | `CLAUDE.md` imports `AGENTS.md` | Also `.claude/settings.json` (command pre-approvals) and a SessionStart hook that installs the pinned uv and deps in cloud sessions |
+| Lint commands | `make lint` / `make lint-check` via `devtools/lint.py` (adds rich and funlog dev deps) | `make fmt` / `make check` calling the tools directly; `make lint` kept as an alias, and `make lint-check` skips the tests |
+| Type checker | BasedPyright | ty |
+| Ruff rules | E, F, UP, B, I | Adds SIM, C4, PT, RUF, ANN, SLF, and a 50-statement function limit (PLR0915) |
+| pytest | `[tool.pytest.ini_options]`, collects every file in `src` and `tests` | Native `[tool.pytest]` with `strict = true`, collects `tests/test_*.py` |
+| Claude Code | `CLAUDE.md` imports `AGENTS.md` | Also `.claude/settings.json` (command pre-approvals) and a SessionStart hook that installs the pinned uv and deps in cloud sessions; `orca.yaml` for Orca worktrees |
 | Package skeleton | `from .module import *` | Explicit `__all__`, `__main__.py` for `python -m`, a smoke test that imports the package |
 | Repo hygiene |  | `.editorconfig`, Dependabot for SHA-pinned actions (14-day cooldown), manual CI trigger |
 | npm-registry tools | `npx` | Bun’s `bunx` with lifecycle scripts off and a 14-day cool-off |
@@ -149,14 +152,22 @@ uvx --exclude-newer "14 days" copier@9.19.1 update --defaults --skip-answered
 
 Or ask your agent: “Update this project to the latest simple-modern-uv template.”
 
-Two things to expect when updating a project made from an older template:
+What to expect when updating a project made from an older template:
 
 - **PyPI publishing** now runs through a GitHub environment named `pypi`. Create it in
   the repository settings, and set the environment name to `pypi` in the project’s PyPI
   Trusted Publisher (a blank environment name still works).
-- **`make check` is stricter**: imports below other code (Ruff `E402`) and bare or
-  obsolete `# pyright: ignore` comments now fail.
-  See the [FAQ](skills/simple-modern-uv/references/faq.md).
+- **ty replaces BasedPyright**: `[tool.basedpyright]` settings and `# pyright: ignore`
+  comments no longer do anything.
+  Move them to `[tool.ty]` and `# ty: ignore[rule]`.
+- **`make check` is stricter**: it now also runs the tests, and fails on imports below
+  other code (Ruff `E402`), missing annotations (`ANN`), private member access
+  (`SLF001`), and functions over 50 statements (`PLR0915`).
+- **pytest collects only `tests/test_*.py`**: tests inside `src/` or in files with other
+  names stop running without an error.
+  Compare the test count before and after the update.
+
+The [FAQ](skills/simple-modern-uv/references/faq.md) covers each of these.
 
 ## Supply Chain Hardening
 
@@ -178,14 +189,16 @@ This template follows Joshua Levy’s
 
 See [updating.md](updating.md#supply-chain-hygiene) for how the template applies these.
 
-## Type Checking: Why BasedPyright?
+## Type Checking: Why ty?
 
-BasedPyright is fast, well maintained, stricter than Pyright, and has a
-[VSCode extension](https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright)
-that works in Cursor and other forks.
-Astral’s [**ty**](https://github.com/astral-sh/ty) is much faster and reached 1.0 in
-December 2026, but the template stays on BasedPyright until ty has been tried on real
-projects. See the
+[ty](https://github.com/astral-sh/ty) comes from the makers of uv and Ruff, and reached
+1.0 in December 2026. One tool and one configuration serve `make check`, editors, and
+Claude Code, whose Python language server plugins can run `ty server`. With a different
+checker in the gate, an agent sees errors that the gate has accepted.
+
+BasedPyright is still a little more thorough.
+On 17 planted defects it caught all 17; ty with this template’s rules, plus Ruff’s `ANN`
+and `SLF`, caught 16. See the
 [type-checker research doc](docs/project/research/research-python-type-checkers.md) for
 the comparison.
 

@@ -44,8 +44,9 @@ git commit -m "Add uv.lock."
 
 ## Verify and Hand Off
 
-Run `make fmt`, `make check`, and `make test`. For a publishable package, also run
-`make build` and confirm the wheel has a sensible development version.
+Run `make fmt` and `make check` (which runs the tests).
+For a publishable package, also run `make build` and confirm the wheel has a sensible
+development version.
 
 Offer the next useful steps: fill in `README.md`, create and push to an empty GitHub
 repository, create the `pypi` GitHub environment and configure the PyPI Trusted

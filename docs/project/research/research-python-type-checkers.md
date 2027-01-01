@@ -1,10 +1,33 @@
 # Research: Python Type Checkers for simple-modern-uv
 
-**Last updated:** 2026-12-14
+**Last updated:** 2027-01-01
 
 **Author:** Joshua Levy (with agent assistance)
 
 **Status:** Maintained
+
+## Fork Decision, January 2027: Switch to ty
+
+This fork now uses ty.
+The rest of this document is upstream’s December 2026 research, kept as the background;
+it recommended the evaluation below once `ty 1.x` cleared the cool-off.
+
+**Why:** Claude Code’s ty plugin runs `ty server`, which ignores `[tool.basedpyright]`
+and `# pyright: ignore`. With BasedPyright in the gate, the agent saw errors that the
+gate had accepted.
+
+**Measured on 2027-01-01** with ty 1.5.0 (released 2026-12-17) and BasedPyright 1.40.2:
+
+- **Planted defects** (17 in one file): BasedPyright with the template’s settings caught
+  17, ty with its defaults 12, and ty with the template’s three extra rules plus Ruff’s
+  `ANN` and `SLF` 16. The miss is a comparison that is always false; ty’s
+  `redundant-condition-strict` catches it, but stays off because of its false positives.
+- **Navigation** in a project of about 250 Python files: both servers returned the same
+  references and callers for one function, ty in 0.03 s and BasedPyright in 0.66 s.
+- **Migration cost:** three projects that passed their own relaxed BasedPyright settings
+  got 235, 38, and 24 ty diagnostics.
+
+**Revisit if** ty’s false positives cost more than the shared configuration saves.
 
 ## Overview
 

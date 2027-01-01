@@ -12,21 +12,21 @@ both instruction paths stay aligned.
 | --- | --- |
 | Install all deps into `.venv` | `make install` |
 | Format and auto-fix (mutates files) | `make fmt` |
-| Check everything, like CI (read-only) | `make check` |
+| Lint, types, and tests, like CI (read-only) | `make check` |
 | Type check only | `make typecheck` |
 | Run tests | `make test` |
-| Run one test | `uv run pytest -k "test_name"` |
+| Run one test | `make test-one PATTERN=test_name` |
 | Add a dependency | see Dependencies below |
 | Build wheel and sdist | `make build` |
 | Upgrade deps (respecting the cool-off) | `make upgrade` |
 
-`make` with no target runs install, fmt, check, and test.
+`make` with no target runs install, fmt, and check.
 What each target does:
 
 ```bash
 make install     # uv sync --all-extras --all-groups
 make fmt         # codespell -w, ruff check --fix, ruff format
-make check       # uv lock --check, codespell, ruff check, ruff format --check, basedpyright
+make check       # uv lock --check, codespell, ruff check, ruff format --check, ty check, pytest
 make test        # uv run pytest
 make build       # locked, non-isolated uv build (wheel and sdist)
 ```
@@ -40,7 +40,7 @@ Or call uv directly with the checked-in configuration:
 1. Before starting: `make install` (skip if `.venv` is current).
 2. Write or update tests alongside the change; prefer writing the failing test first.
 3. After editing: `make fmt` to format and auto-fix.
-4. Before committing: `make check` and `make test` must both pass.
+4. Before committing: `make check` must pass; it includes the tests.
    Fix the cause of a type or lint error rather than suppressing it.
 
 ## Package Manager
@@ -55,16 +55,17 @@ Run tools through `uv run` (for example `uv run pytest`), not a globally install
 
 - **Python**: 3.12+ only; use modern typing: full annotations on every function,
   `list[str]` not `List[str]`, `X | None` not `Optional[X]`, no `from __future__`. Avoid
-  `Any` and `# type: ignore` unless truly necessary, and give the rule name when you
-  must ignore (`# pyright: ignore[reportFoo]`); a bare or obsolete ignore comment fails
+  `Any` and ignore comments unless truly necessary, and give the rule name when you must
+  ignore (`# ty: ignore[rule-name]`); a bare or obsolete `# ty: ignore` comment fails
   `make check`.
 
 - **Lint/format**: ruff (line length 100) plus codespell; type checking is
-  [basedpyright](https://docs.basedpyright.com/). Tool settings live in
-  `pyproject.toml`; project-owned uv settings live in `uv.toml`.
+  [ty](https://docs.astral.sh/ty/). A function may have at most 50 statements
+  (`PLR0915`). Tool settings live in `pyproject.toml`; project-owned uv settings live in
+  `uv.toml`.
 
-- **Tests**: pytest; `test_*` functions in `tests/test_*.py`. Pytest runs in strict
-  mode, so register custom markers in `pyproject.toml`.
+- **Tests**: pytest; `test_*` functions in `tests/test_*.py`, the only files pytest
+  collects. Pytest runs in strict mode, so register custom markers in `pyproject.toml`.
 
 - **Dependencies**: add with `UV_CONFIG_FILE="$PWD/uv.toml" uv add` (runtime) or
   `UV_CONFIG_FILE="$PWD/uv.toml" uv add --dev` (dev); `uv.toml` enforces the 14-day
@@ -80,9 +81,9 @@ Run tools through `uv run` (for example `uv run pytest`), not a globally install
   `vX.Y.Z`, through the `pypi` environment (see `docs/publishing.md`).
   {%- endif %}
 
-- **CI**: `.github/workflows/ci.yml` runs the `make check` steps and pytest on every
-  supported Python version, installing with `uv sync --locked`. If you change
-  `pyproject.toml`, re-run `make install` so `uv.lock` stays current.
+- **CI**: `.github/workflows/ci.yml` runs the `make check` steps on every supported
+  Python version, installing with `uv sync --locked`. If you change `pyproject.toml`,
+  re-run `make install` so `uv.lock` stays current.
 
 See [docs/development.md](docs/development.md) for full developer workflows.
 

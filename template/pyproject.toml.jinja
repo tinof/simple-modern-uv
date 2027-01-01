@@ -69,7 +69,7 @@ dev = [
     "pytest-sugar>=1.1.1",
     "ruff>=0.17.6",
     "codespell>=2.4.3",
-    "basedpyright>=1.40.2",
+    "ty>=1.5.0",
 ]
 
 [project.scripts]
@@ -138,6 +138,11 @@ select = [
     "C4", # https://docs.astral.sh/ruff/rules/#flake8-comprehensions-c4
     "PT", # https://docs.astral.sh/ruff/rules/#flake8-pytest-style-pt
     "RUF", # https://docs.astral.sh/ruff/rules/#ruff-specific-rules-ruf
+    # Checks ty leaves to Ruff: missing annotations and use of private members.
+    "ANN", # https://docs.astral.sh/ruff/rules/#flake8-annotations-ann
+    "SLF", # https://docs.astral.sh/ruff/rules/#flake8-self-slf
+    # Functions that are too long (limit in [tool.ruff.lint.pylint] below):
+    "PLR0915", # https://docs.astral.sh/ruff/rules/too-many-statements/
     # Other possibilities:
     # "D", # https://docs.astral.sh/ruff/rules/#pydocstyle-d
     # "Q", # https://docs.astral.sh/ruff/rules/#flake8-quotes-q
@@ -148,6 +153,7 @@ ignore = [
     # Disable some rules that are overly pedantic. Add/remove as desired:
     "E501", # https://docs.astral.sh/ruff/rules/line-too-long/
     "E731", # https://docs.astral.sh/ruff/rules/lambda-assignment/
+    "ANN401", # https://docs.astral.sh/ruff/rules/any-type/
     # Curly quotes and other typographic Unicode are fine in strings and comments:
     "RUF001", # https://docs.astral.sh/ruff/rules/ambiguous-unicode-character-string/
     "RUF002", # https://docs.astral.sh/ruff/rules/ambiguous-unicode-character-docstring/
@@ -169,32 +175,26 @@ ignore = [
     "ISC002", # https://docs.astral.sh/ruff/rules/multi-line-implicit-string-concatenation/
 ]
 
-[tool.basedpyright]
-# BasedPyright currently seems like the best type checker option, much faster
-# than mypy and with a good extension for VSCode/Cursor.
-# https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright
-# https://docs.basedpyright.com/latest/configuration/config-files/#sample-pyprojecttoml-file
+[tool.ruff.lint.per-file-ignores]
+# Tests may reach into private members.
+"tests/**" = ["SLF001"]
+
+[tool.ruff.lint.pylint]
+# PLR0915: the most statements one function may have.
+max-statements = 50
+
+[tool.ty.src]
+# ty is both the type checker in `make check` and the language server Claude Code and
+# editors run, so the two report the same errors from these settings.
+# https://docs.astral.sh/ty/reference/configuration/
 include = ["src", "tests"]
-# Fail CI on bare `# pyright: ignore` comments (missing rule name) or obsolete ones:
-reportIgnoreCommentWithoutRule = "error"
-reportUnnecessaryTypeIgnoreComment = "error"
-# By default BasedPyright is very strict, so you almost certainly want to disable
-# some of the rules.
-# A few typically noisy warnings are disabled below.
-# How many you enable is up to you. The first few are off by default, but you can
-# comment/uncomment these as desired:
-reportMissingTypeStubs = false
-reportUnusedCallResult = false
-reportAny = false
-reportExplicitAny = false
-reportImplicitStringConcatenation = false
-reportUnreachable = false
-# reportPrivateImportUsage = false
-# reportPrivateLocalImportUsage = false
-# reportMissingImports = false
-# reportUnnecessaryIsInstance = false
-# reportUnknownVariableType = false
-# reportUnknownArgumentType = false
+
+[tool.ty.rules]
+# Off by default in ty. All rules: https://docs.astral.sh/ty/reference/rules/
+possibly-unresolved-reference = "error"
+missing-type-argument = "error"
+# Require a rule name: `# ty: ignore[rule]`. Obsolete ignores already fail by default.
+blanket-ignore-comment = "error"
 
 [tool.codespell]
 # Add here as needed:
@@ -209,12 +209,9 @@ strict = true
 addopts = ["-ra"]
 # Delete a passing run's temp files when it ends; keep only failing tests'.
 tmp_path_retention_policy = "failed"
-python_files = ["*.py"]
+python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-testpaths = [
-    "src",
-    "tests",
-]
+testpaths = ["tests"]
 norecursedirs = []
 filterwarnings = []

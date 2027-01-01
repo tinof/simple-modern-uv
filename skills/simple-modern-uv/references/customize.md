@@ -62,15 +62,17 @@ visibly deviates from a fresh render, make the answer explicit.
 
 - **Line length**: `[tool.ruff] line-length` in `pyproject.toml` (default 100; black
   uses 88).
-- **Stricter/looser type checking**: toggle the commented `report*` settings in
-  `[tool.basedpyright]`; the template ships a pragmatic middle ground.
+- **Stricter/looser type checking**: set rule levels in `[tool.ty.rules]`, or per path
+  in `[[tool.ty.overrides]]` (see the
+  [rules](https://docs.astral.sh/ty/reference/rules/)).
+- **Function length**: `[tool.ruff.lint.pylint] max-statements` (default 50).
 - **More ruff rules**: uncomment entries in `[tool.ruff.lint] select` (e.g. `"D"` for
   docstring rules, `"PL"` for Pylint checks).
 - **OS matrix in CI**: edit `os:` in `.github/workflows/ci.yml`
   (`["ubuntu-latest", "macos-latest", "windows-latest"]`).
 - **Spell-check exceptions**: `[tool.codespell] ignore-words-list`.
 
-After any customization, re-run `make fmt`, `make check`, and `make test`.
+After any customization, re-run `make fmt` and `make check`.
 
 <!-- This document follows common-doc-guidelines.md.
 See github.com/jlevy/practical-prose and review guidelines before editing.

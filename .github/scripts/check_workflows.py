@@ -272,7 +272,7 @@ def validate_generated_ci(data: dict[str, Any], label: str) -> list[str]:
         "uv run --locked codespell",
         "uv run --locked ruff check",
         "uv run --locked ruff format --check",
-        "uv run --locked basedpyright",
+        "uv run --locked ty check",
         "uv run --locked pytest",
     ):
         if not any(cmd in line for line in runs):
@@ -356,7 +356,6 @@ def validate_generated_publish(data: dict[str, Any], label: str) -> list[str]:
     for cmd in (
         "uv sync --locked --all-extras --all-groups",
         "make check",
-        "uv run --locked pytest",
         "uv sync --locked --only-group build",
         "uv build --clear --no-build-isolation --offline",
     ):
