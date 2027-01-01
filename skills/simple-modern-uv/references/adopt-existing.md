@@ -57,13 +57,13 @@ Copy from the render, adapting as you go:
 - **`pyproject.toml`**: start from the rendered one and port the project’s reality into
   it: `dependencies`, extras, entry points, tool configs that should survive (translate
   as below). Keep the rendered `[build-system]` (hatchling with uv-dynamic-versioning),
-  `[tool.ruff]`, `[tool.basedpyright]`, and `[tool.pytest]` sections.
+  `[tool.ruff]`, `[tool.ty]`, and `[tool.pytest]` sections.
 - **Code layout**: move code to `src/<module>/` (the convention; if the user insists on
   a flat layout, adjust `packages` and `testpaths` instead).
   Ensure `py.typed` exists in the package.
   Tests go in `tests/`.
-- **Copy verbatim**: `uv.toml`, `Makefile`, `.editorconfig`, `.gitignore` (merge with
-  existing entries), `.claude/` (merge with existing Claude Code settings),
+- **Copy verbatim**: `uv.toml`, `Makefile`, `orca.yaml`, `.editorconfig`, `.gitignore`
+  (merge with existing entries), `.claude/` (merge with existing Claude Code settings),
   `.github/workflows/ci.yml` (and `publish.yml` if publishing), `docs/installation.md`,
   `docs/development.md` (and `docs/publishing.md` if publishing).
   Put project-specific uv indexes and other resolution settings in `uv.toml` so the
@@ -131,15 +131,13 @@ Copy from the render, adapting as you go:
 - If the project uses a static or file-based version, changing it to git tags is a
   release-model decision that must be confirmed.
 
-**mypy → BasedPyright**: drop `mypy.ini`/`[tool.mypy]`; the rendered
-`[tool.basedpyright]` block is the starting point.
-BasedPyright defaults `enableTypeIgnoreComments` to `false`, so existing
-`# type: ignore` comments are ignored by default: convert needed suppressions to
-rule-qualified `# pyright: ignore[ruleName]` comments (preferred; the template sets
-`reportIgnoreCommentWithoutRule = "error"` and
-`reportUnnecessaryTypeIgnoreComment = "error"`), or temporarily set
-`enableTypeIgnoreComments = true` during migration and ratchet it off later.
-If legacy code produces a wall of errors, see the FAQ: relax first, ratchet later.
+**mypy, Pyright or BasedPyright → ty**: drop `mypy.ini`/`[tool.mypy]`,
+`pyrightconfig.json`, and `[tool.pyright]`/`[tool.basedpyright]`; the rendered
+`[tool.ty]` block is the starting point.
+ty honors a blanket `# type: ignore` but ignores mypy codes such as
+`# type: ignore[arg-type]` and every `# pyright: ignore`. Convert the suppressions that
+are still needed to `# ty: ignore[rule-name]`. If legacy code produces a wall of errors,
+see the FAQ: relax first, ratchet later.
 
 **Other linters (flake8, isort, black, pylint)**: delete their configs; ruff covers them
 (`I` rules replace isort, the formatter replaces black).
@@ -149,15 +147,14 @@ If legacy code produces a wall of errors, see the FAQ: relax first, ratchet late
 ```bash
 make install               # creates uv.lock; commit it
 make fmt                   # auto-fix: codespell, ruff check --fix, ruff format
-make check                 # verify like CI: lockfile, codespell, ruff, basedpyright
-make test
+make check                 # verify like CI: lockfile, codespell, ruff, ty, pytest
 make build                 # only if publishing
 ```
 
 Fix failures using [faq.md](faq.md).
 Lint/type errors in legacy code are normal on first run: auto-fix what `make fmt` fixes,
-relax basedpyright rules where the noise is unhelpful (leave a comment), and don’t
-rewrite working code just to satisfy a rule.
+relax ty rules where the noise is unhelpful (leave a comment), and don’t rewrite working
+code just to satisfy a rule.
 
 ## Step 5: Versioning and Finish
 

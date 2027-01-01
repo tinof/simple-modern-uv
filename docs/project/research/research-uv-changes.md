@@ -19,6 +19,11 @@ The template pins **0.13.10** (published 2026-11-24), the newest version clearin
 [v0.6.0 release manifest](research-v0.6.0-supply-chain-manifest.md) for dates, hashes,
 and provenance.
 
+**Fork update, 2027-01-01:** the template also accepts uv **0.14** (released
+2026-12-17). CI still pins 0.13.10 and runs one rendered project on 0.14.0. None of the
+0.14 breaking changes needed a template change, and both lines wrote an identical
+`uv.lock`.
+
 ## Timeline of Notable Changes
 
 - **0.6.x (Feb–Apr 2025)**: `uv publish` stabilized out of preview (the template’s
@@ -98,7 +103,7 @@ sources when updating this document.)
    release builds install `--only-group build` and run `--no-build-isolation` so
    `uv.lock` governs the build graph.
 2. **Keep resolution policy in a checked-in `uv.toml`** (adopted):
-   `required-version = ">=0.13.10,<0.14"` aligns local lockfile writes with the
+   `required-version = ">=0.13.10,<0.15"` aligns local lockfile writes with the
    security-patched CI uv 0.13.10 floor, and `exclude-newer = "14 days"` sets the
    balanced supply-chain default.
    Package-scoped exceptions use `exclude-newer-package` in `uv.toml` (timestamped

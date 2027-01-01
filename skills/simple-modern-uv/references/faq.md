@@ -31,8 +31,9 @@ No git tag yet: dynamic versioning derives the version from the latest `v*` tag.
 The template requires Python 3.12+. `UV_CONFIG_FILE="$PWD/uv.toml" uv python install`
 downloads a managed interpreter; pin one for the project with
 `UV_CONFIG_FILE="$PWD/uv.toml" uv python pin 3.12` (writes `.python-version`). If uv
-itself errors with “required-version”, upgrade uv: the template supports the reviewed uv
-0.13 line (`>=0.13.10,<0.14`), matching its pinned CI toolchain.
+itself errors with “required-version”, upgrade uv: the template supports uv 0.13 from
+0.13.10 and uv 0.14 (`>=0.13.10,<0.15`). If uv is newer than that range, update the
+project from the template.
 Versions older than uv 0.9.17 may instead fail while parsing the relative duration
 `"14 days"`, before they can report the project’s required version.
 Treat that parse error the same way and upgrade uv first.
@@ -60,44 +61,46 @@ The template gives Flowmark ownership of Markdown and sets
 Add that setting when updating a project that adopted Ruff separately or predates this
 template policy.
 
-## Lint or BasedPyright Fails After a Template Update (`E402`, Ignore Comments)
+## Lint Fails After a Template Update (`E402`, `ANN`, `SLF001`, `PLR0915`)
 
-Recent template updates tightened two defaults in `pyproject.toml`: Ruff no longer
-ignores `E402` (module-level import not at top of file), and BasedPyright sets
-`reportIgnoreCommentWithoutRule = "error"` and
-`reportUnnecessaryTypeIgnoreComment = "error"`. Because Copier applies clean hunks to
-untouched template lines, updating an existing project can surface pre-existing code
-immediately on `make check`.
+Template updates tighten Ruff’s defaults in `pyproject.toml`: imports below other code
+(`E402`), missing annotations (`ANN`), private member access outside tests (`SLF001`),
+and functions over 50 statements (`PLR0915`) fail.
+Because Copier applies clean hunks to untouched template lines, updating an existing
+project can surface pre-existing code immediately on `make check`.
 
-Note that BasedPyright defaults `enableTypeIgnoreComments` to false, so the common
-trigger is an unqualified `# pyright: ignore` (rather than `# type: ignore`), or a
-suppression whose error is already gone.
-
-Fix the code where practical: move imports to the top of the module, qualify real
-suppressions with their exact rule (`# pyright: ignore[reportUnknownMemberType]`), and
-delete unnecessary suppressions.
+Fix the code where practical.
 If legacy code cannot be cleaned up immediately, keep the global defaults strict and add
-a scoped override (for example `[tool.ruff.lint.per-file-ignores]`) with a comment and
-tracker ID to ratchet out later.
+a scoped override (for example `[tool.ruff.lint.per-file-ignores]`, or
+`# noqa: PLR0915 -- <tracker ID>` on one function) to ratchet out later.
 
-## BasedPyright Erupts with Hundreds of Errors on Legacy Code
+## Moving from BasedPyright to ty
+
+Releases up to v1.0.0 used BasedPyright.
+After the update:
+
+1. Run `uv run ty check`. ty ignores `[tool.basedpyright]` and every
+   `# pyright: ignore`, so findings that those suppressed can come back.
+2. Fix real findings, and convert the rest to `# ty: ignore[rule-name]`. A comment
+   without a rule name fails (`blanket-ignore-comment`), and so does an obsolete one.
+3. Delete leftover `[tool.basedpyright]` settings and `# pyright: ignore` comments.
+
+To stay on BasedPyright, keep the project’s `[tool.basedpyright]` block, dev dependency,
+and the type-check lines in the `Makefile` and CI, and record it as a deliberate
+deviation. Claude Code’s ty language server will then report errors the gate does not.
+
+## ty Reports Hundreds of Errors on Legacy Code
 
 Expected on first run over older code.
-Don’t rewrite the codebase to satisfy it, and don’t turn it off:
+Don’t rewrite the codebase to satisfy it, and don’t turn it off.
+Set the loudest rules to `"ignore"` in `[tool.ty.rules]`, or only for the affected paths
+in `[[tool.ty.overrides]]`, and leave a comment to ratchet later.
 
-1. Start from the template’s `[tool.basedpyright]` block, which already relaxes the
-   noisiest rules.
-2. Temporarily disable the loudest remaining categories (uncomment the provided
-   `report*` lines, e.g. `reportUnknownVariableType = false`), leaving a comment to
-   ratchet later.
-3. BasedPyright defaults `enableTypeIgnoreComments` to `false`, so mypy-style
-   `# type: ignore` comments are ignored by default.
-   Convert real suppressions to rule-qualified `# pyright: ignore[ruleName]` comments
-   (preferred; the template sets `reportIgnoreCommentWithoutRule = "error"` and
-   `reportUnnecessaryTypeIgnoreComment = "error"`), or temporarily set
-   `enableTypeIgnoreComments = true` under `[tool.basedpyright]` during migration and
-   ratchet it off later.
-   Prefer fixing real findings over suppressing them.
+## Tests Disappeared After a Template Update
+
+pytest collects only `test_*.py` files under `tests/`, so that one focused test does not
+import every module in `src/`. Move tests out of `src/` and rename files to `test_*.py`,
+or set `testpaths` and `python_files` in `[tool.pytest]` back to what the project needs.
 
 ## codespell Flags Names or Legacy Prose
 
@@ -109,8 +112,8 @@ or `skip = "path1,path2"`.
 Copier writes inline conflict markers by default (or `*.rej` files when invoked with
 `--conflict rej`) where the template and local edits collide.
 Resolve every conflict marker (and delete any `*.rej` files), keeping the project’s
-intent, then re-run `make fmt`, `make check`, and `make test`. A dirty working tree also
-blocks updates; commit or stash first.
+intent, then re-run `make fmt` and `make check`. A dirty working tree also blocks
+updates; commit or stash first.
 
 ## `publish.yml` Came Back or License Reverted After an Update
 

@@ -23,8 +23,8 @@ adopt-selectively.md if I only want some features), all from the same git revisi
   overwrite. Keep existing source structure and behavior.
 - Delete superseded files (setup.py, setup.cfg, requirements*.txt, poetry.lock,
   standalone ruff/mypy/pyright configs) only after porting their content.
-- Verify with `make install`, `make fmt`, `make check`, `make test`, and `make build`
-  if publishing. Report pre-existing test failures separately.
+- Verify with `make install`, `make fmt`, `make check` (runs the tests), and `make build` if
+  publishing. Report pre-existing test failures separately.
 - Summarize what was adopted, adapted, preserved, deferred, and removed.
 ```
 

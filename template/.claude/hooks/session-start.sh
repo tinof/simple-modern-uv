@@ -10,17 +10,18 @@ fi
 
 # Keep in sync with the uv version in .github/workflows/ci.yml and uv.toml.
 UV_VERSION="0.13.10"
+# First uv line that uv.toml's required-version rejects.
+UV_BELOW="0.15"
 
 cd "${CLAUDE_PROJECT_DIR:-.}"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
-# True if uv is installed and on the same minor line as UV_VERSION (uv.toml's
-# required-version rejects other lines).
+# True if the installed uv is at least UV_VERSION and below UV_BELOW.
 uv_ok() {
   command -v uv >/dev/null 2>&1 || return 1
   local installed
   installed="$(uv --version | awk '{print $2}')"
-  [ "${installed%.*}" = "${UV_VERSION%.*}" ] && [ "$(printf '%s\n%s\n' "$UV_VERSION" "$installed" | sort -V | head -1)" = "$UV_VERSION" ]
+  [ "$(printf '%s\n' "$UV_VERSION" "$installed" "$UV_BELOW" | sort -V | tr '\n' ' ')" = "$UV_VERSION $installed $UV_BELOW " ]
 }
 
 if ! uv_ok; then

@@ -24,6 +24,8 @@ env:
   # (enforced by check_workflows.py parity).
   UV_VERSION: "0.13.10"
   UV_CHECKSUM: "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+  # Newest uv line allowed by required-version in template/uv.toml.
+  UV_NEWEST_VERSION: "0.14.0"
   UV_EXCLUDE_NEWER: "14 days"
   COPIER_SPEC: "copier@9.19.1"
   # Bun runs the npm-registry tools (bunx); see updating.md. Keep 1.4.4 or newer:
@@ -187,6 +189,7 @@ jobs:
           test -f .editorconfig
           test -f .github/dependabot.yml
           test -f src/smoke_test/__main__.py
+          test -f orca.yaml
           test -x .claude/hooks/session-start.sh
           python3 -m json.tool .claude/settings.json > /dev/null
           bash -n .claude/hooks/session-start.sh
@@ -194,7 +197,7 @@ jobs:
           grep -q 'requires-python = ">=3.12' pyproject.toml
           grep -q '## Working with a Coding Agent' README.md
           grep -q 'simple-modern-uv/tree/main/skills/simple-modern-uv' AGENTS.md
-          grep -q 'required-version = ">=0.13.10,<0.14"' uv.toml
+          grep -q 'required-version = ">=0.13.10,<0.15"' uv.toml
           grep -q 'exclude-newer = "14 days"' uv.toml
           if grep -q '^\[tool\.uv\]' pyproject.toml; then
             echo "unexpected [tool.uv] section in pyproject.toml" >&2; exit 1
@@ -224,8 +227,22 @@ jobs:
           cp "$GITHUB_WORKSPACE/.github/fixtures/ruff-markdown-input.txt" \
             tests/review-fixtures/ruff-markdown.md
           make check
-          make test
+          make test-one PATTERN=main_runs
+          # The pattern is data: neither make nor the shell may run it.
+          make test-one PATTERN='$(shell touch injected)' || true
+          make test-one PATTERN='"; touch injected; "' || true
+          test ! -e injected
           uv run --locked python -m smoke_test
+
+          # The gate must fail on a failing test, not only on lint and types.
+          # Lint and types must pass on it, so that only pytest can catch it.
+          printf 'def test_fails() -> None:\n    raise AssertionError("reached")\n' > tests/test_fails.py
+          make lint-check
+          if OUT=$(make check 2>&1); then
+            echo "expected a failing test to fail make check" >&2; exit 1
+          fi
+          grep -q 'FAILED tests/test_fails.py' <<< "$OUT"
+          rm tests/test_fails.py
 
           git tag v0.1.0
           uv sync --locked --only-group build
@@ -262,6 +279,19 @@ jobs:
               fi
             fi
           )
+
+      - name: Accept the newest uv line that required-version allows
+        if: matrix.variant == 'default-py315'
+        run: |
+          uv venv /tmp/uv-newest
+          uv pip install --python /tmp/uv-newest "uv==$UV_NEWEST_VERSION"
+          cd /tmp/render
+          unset UV_EXCLUDE_NEWER
+          export PATH="/tmp/uv-newest/bin:$PATH"
+          uv --version | grep -qF "uv $UV_NEWEST_VERSION"
+          make install
+          make check
+          make build
 
   update-path:
     strategy:
@@ -335,7 +365,6 @@ jobs:
           uv sync --all-extras --all-groups
           (cd /tmp && uv --project /tmp/old lock --check)
           make check
-          make test
 
       - name: Customized project preserves edits, surfaces strict lint, and honors overrides
         if: matrix.from_ref == 'previous-release'
@@ -359,7 +388,7 @@ jobs:
           # rejects a local edit that sits right next to a changed template line.
           sed -i 's|^# Homepage = .*|Homepage = "https://example.com/smoke"|' pyproject.toml
           grep -q '^Homepage = ' pyproject.toml
-          printf 'VALUE = 1\nimport os\n\n\ndef legacy_helper() -> str:\n    return os.name  # pyright: ignore\n' > src/smoke_test/legacy.py
+          printf 'VALUE = 1\nimport os\n\n\ndef legacy_helper():\n    return os.nope  # ty: ignore\n' > src/smoke_test/legacy.py
           git add -A
           git -c user.email=ci@example.com -c user.name=CI commit -qm "Local customizations"
 
@@ -385,14 +414,14 @@ jobs:
           fi
           # make stops at the first failing tool, so check each tightened rule directly.
           RUFF_OUT=$(uv run --locked ruff check 2>&1 || true)
-          TYPE_OUT=$(uv run --locked basedpyright 2>&1 || true)
+          TYPE_OUT=$(uv run --locked ty check 2>&1 || true)
           printf '%s\n' "$RUFF_OUT" "$TYPE_OUT" | sed 's/^/| /'
           grep -q 'E402' <<< "$RUFF_OUT"
-          grep -q 'reportIgnoreCommentWithoutRule' <<< "$TYPE_OUT"
+          grep -q 'ANN201' <<< "$RUFF_OUT"
+          grep -q 'blanket-ignore-comment' <<< "$TYPE_OUT"
 
           printf 'import os\n\nVALUE = 1\n\n\ndef legacy_helper() -> str:\n    return os.name\n' > src/smoke_test/legacy.py
           make check
-          make test
 
   pin-consistency:
     # Versions that must agree across files. A mismatch means a bump missed a copy.

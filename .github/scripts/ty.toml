@@ -1,0 +1,13 @@
+[environment]
+python-version = "3.12"
+extra-paths = [".github/scripts"]
+
+[rules]
+possibly-unresolved-reference = "error"
+missing-type-argument = "error"
+blanket-ignore-comment = "error"
+
+[analysis]
+# `uv run --with` puts PyYAML in a layered environment that ty does not search. The scripts
+# treat what it returns as `object`, so no type information is lost.
+allowed-unresolved-imports = ["yaml"]

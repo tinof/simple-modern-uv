@@ -42,15 +42,19 @@ review.
 ## Reconcile Tooling and Policy Changes
 
 - **Preserve stricter established settings:** If the project already enforces stricter
-  Ruff, BasedPyright, sdist, or CI rules than the template, keep the project’s stricter
+  Ruff, type-checking, sdist, or CI rules than the template, keep the project’s stricter
   configuration instead of relaxing it back to the template defaults.
+- **BasedPyright to ty:** A project that customized `[tool.basedpyright]` or wants to
+  stay on BasedPyright needs a decision from the user; see [faq.md](faq.md).
+- **Test collection:** pytest now collects only `tests/test_*.py`. Compare the number of
+  collected tests before and after the update, and move or rename any that disappeared,
+  or restore the project’s `testpaths` and `python_files`.
 - **When the template tightens defaults:** Dropping a Ruff ignore (such as `E402`) or
-  enforcing BasedPyright checks (such as `reportIgnoreCommentWithoutRule = "error"` and
-  `reportUnnecessaryTypeIgnoreComment = "error"`) applies cleanly to updating projects
-  and can surface existing violations on `make check`. Fix genuine issues first; if a
-  legacy module needs a temporary deferral, narrow the suppression to the affected file
-  or rule and add a comment with a tracker ID so it ratchets out later, rather than
-  loosening the project-wide floor silently.
+  adding Ruff rules (such as `ANN`, `SLF`, and `PLR0915`) applies cleanly to updating
+  projects and can surface existing violations on `make check`. Fix genuine issues
+  first; if a legacy module needs a temporary deferral, narrow the suppression to the
+  affected file or rule and add a comment with a tracker ID so it ratchets out later,
+  rather than loosening the project-wide floor silently.
   See [faq.md](faq.md).
 - **Remove legacy `UV_NO_CONFIG` workarounds:** Once the update supplies `uv.toml` and
   explicit `UV_CONFIG_FILE` settings, remove any legacy `UV_NO_CONFIG` environment
@@ -66,9 +70,10 @@ review.
 
 ## Verify and Report
 
-Run `make install`, `make fmt`, `make check`, and `make test`; for publishable projects,
-also run `make build` and confirm the narrowed sdist contains only the intended package
-files. Validate any changed workflow YAML and confirm `.copier-answers.yml` records the
+Run `make install`, `make fmt`, and `make check` (which runs the tests); for publishable
+projects, also run `make build` and confirm the narrowed sdist contains only the
+intended package files.
+Validate any changed workflow YAML and confirm `.copier-answers.yml` records the
 intended template revision and answers.
 
 Report upstream changes adopted unchanged, local adaptations retained, relevant features

@@ -18,7 +18,7 @@ file must be copied verbatim.
 | --- | --- | --- |
 | Agent guidance | `AGENTS.md`; optional `CLAUDE.md` import; `.claude/settings.json` and SessionStart hook | Preserve existing agent instructions and merge only durable commands and conventions |
 | uv dependency management | `uv.toml`, `uv.lock`, PEP 621 dependencies and groups, install/upgrade Make targets | Does not require changing a working build backend, package layout, or versioning scheme |
-| Linting and typing | Ruff, codespell, BasedPyright settings and dev dependencies, `fmt`/`check` Make targets | Adopt individual tools only when requested; translate existing ignores and avoid a repository-wide cleanup unrelated to the request |
+| Linting and typing | Ruff, codespell, ty settings and dev dependencies, `fmt`/`check` Make targets | Adopt individual tools only when requested; translate existing ignores and avoid a repository-wide cleanup unrelated to the request |
 | Tests | pytest dependencies and settings, `tests/`, test Make target | Preserve the existing test layout and plugins unless they conflict |
 | GitHub Actions CI | pinned checkout/setup-uv actions with checksum enforcement, Python matrix, and locked lint/test job | Requires commands and lock policy that work locally; adapt rather than duplicate an existing workflow |
 | Packaging and versions | Hatchling, uv-dynamic-versioning, locked `build` group, explicit sdist allowlist, tag-derived versions | Material release-model change; require explicit user agreement before replacing another backend or version source |

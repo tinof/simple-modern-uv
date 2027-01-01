@@ -48,7 +48,7 @@ import urllib.request
 
 packages = [
     "uv", "copier", "flowmark-rs", "pytest", "pytest-sugar", "ruff",
-    "codespell", "basedpyright", "hatchling", "uv-dynamic-versioning",
+    "codespell", "ty", "hatchling", "uv-dynamic-versioning",
     "PyYAML",  # repo CI gate scripts only
 ]
 now = dt.datetime.now(dt.timezone.utc)
@@ -88,7 +88,10 @@ Also check:
 - **The uv checksum** for the pinned version:
   `curl -sL https://github.com/astral-sh/uv/releases/download/X.Y.Z/uv-x86_64-unknown-linux-gnu.tar.gz.sha256`.
 - **The uv changelog** for breaking changes when moving to a new minor line
-  (`required-version` in `template/uv.toml` pins one minor line).
+  (`required-version` in `template/uv.toml` allows the pinned line and the next one).
+  To accept a newer line, raise the upper bound there, `UV_BELOW` in
+  `template/.claude/hooks/session-start.sh`, and `UV_NEWEST_VERSION` in this repo’s CI,
+  which runs the generated project on it.
   See the [uv changes research](docs/project/research/research-uv-changes.md).
 - **Bun and npm-registry tools** (`bun`, `skills`, `skills-ref`): check publish dates
   with `curl -s https://registry.npmjs.org/<package>` (the `time` field) and pick
@@ -133,8 +136,8 @@ These practices follow
 - **Action SHAs** and version comments in all workflow files (template and this repo).
   Keep `require-checksums: true` on every `setup-uv`, `persist-credentials: false` on
   every checkout, and `cache-mode: none` in the publish workflow.
-- **Tool pins in this repo’s Makefile** (`flowmark-rs`, `ruff`, `basedpyright`,
-  `pyyaml`), and the `flowmark-rs` pin and `PYYAML_SPEC` in this repo’s CI.
+- **Tool pins in this repo’s Makefile** (`flowmark-rs`, `ruff`, `ty`, `pyyaml`), and the
+  `flowmark-rs` pin and `PYYAML_SPEC` in this repo’s CI.
 - **Python matrix** in `template/.github/workflows/ci.yml`, the classifiers in
   `template/pyproject.toml.jinja`, the README badge, the lowest and highest version in
   this repo’s `render-test` matrix, and `EXPECTED_PYTHON_MATRIX` in
@@ -198,8 +201,9 @@ When resolving conflicts, keep this fork’s deliberate differences (listed in t
 under “Differences from Upstream”):
 
 - `make fmt`/`make check` in the Makefile, CI, and docs instead of `devtools/lint.py`
-  (map upstream `make lint` to `make fmt`, `make lint-check` to `make check`, and
-  upstream’s `make check`, which also runs the tests, to `make check` plus `make test`).
+  (map upstream `make lint` to `make fmt`; `make lint-check` and `make check` mean the
+  same in both).
+- ty instead of BasedPyright, and tests collected only from `tests/test_*.py`.
 - The fork’s expectations in `.github/scripts/` (Python matrix, lint commands, `bunx`
   install line) and the `pin-consistency` CI job.
 - Python 3.12+ and the fork’s ruff, pytest, and package-skeleton choices.
